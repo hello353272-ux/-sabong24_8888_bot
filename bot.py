@@ -1,33 +1,4 @@
-import os
-import html
-import logging
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
-from telegram.ext import Application, CommandHandler, CallbackQueryHandler, ContextTypes
 
-logging.basicConfig(
-    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s", level=logging.INFO
-)
-logger = logging.getLogger(__name__)
-
-TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
-
-
-def valid_tg_url(val: str | None, fallback: str) -> str:
-    if not val:
-        return fallback
-    val = val.strip()
-    if val.startswith(("https://t.me/", "http://t.me/", "https://")):
-        return val
-    return fallback
-
-
-CHANNEL_URL = valid_tg_url(os.getenv("CHANNEL_URL"), "https://t.me/telegram")
-SUPPORT_URL = valid_tg_url(os.getenv("SUPPORT_URL"), "https://t.me/telegram")
-
-
-def main_menu() -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup([
-        [
             InlineKeyboardButton("🎰 Slots & Games", callback_data="slots"),
             InlineKeyboardButton("🃏 Live Tables", callback_data="live"),
         ],
