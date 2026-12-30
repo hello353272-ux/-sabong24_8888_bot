@@ -1,66 +1,134 @@
 import os
 import logging
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
-from telegram.ext import ApplicationBuilder, CommandHandler, ContextTypes
+from telegram.ext import (
+    Application,
+    CommandHandler,
+    CallbackQueryHandler,
+    ContextTypes,
+)
 
 # Enable logging
 logging.basicConfig(
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
-    level=logging.INFO
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s", level=logging.INFO
 )
+logger = logging.getLogger(__name__)
 
-# Get Bot Token from Railway Environment Variables
-TOKEN = os.getenv("BOT_TOKEN")
+# Get token from Railway Environment Variables
+TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
+CHANNEL_URL = os.getenv("CHANNEL_URL", "https://t.me/your_channel_here")
+SUPPORT_URL = os.getenv("SUPPORT_URL", "https://t.me/your_support_here")
 
-# /start command
-async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+
+def get_main_menu():
     keyboard = [
-        [InlineKeyboardButton("📢 Official Channel", url="https://t.me/YourChannelLink")],
-        [InlineKeyboardButton("💬 24/7 Support", url="https://t.me/YourSupportUsername")],
-        [InlineKeyboardButton("ℹ️ Information", callback_data="info")]
+        [
+            InlineKeyboardButton("🎰 Slots & Games", callback_data="slots"),
+            InlineKeyboardButton("🃏 Live Tables", callback_data="live"),
+        ],
+        [
+            InlineKeyboardButton("⚽ Sports Updates", callback_data="sports"),
+            InlineKeyboardButton("🎁 Daily Events", callback_data="events"),
+        ],
+        [
+            InlineKeyboardButton("📢 Official Channel", url=CHANNEL_URL),
+            InlineKeyboardButton("💬 24/7 Support", url=SUPPORT_URL),
+        ],
     ]
-    reply_markup = InlineKeyboardMarkup(keyboard)
-    
+    return InlineKeyboardMarkup(keyboard)
+
+
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """Send welcome message with inline keyboard."""
+    user = update.effective_user
     welcome_text = (
-        "🏆 *សូមស្វាគមន៍មកកាន់ SB24*\n\n"
-        "សេវាកម្ម 24h ទំនុកចិត្ត និងសុវត្តិភាព 100% ✅\n"
-        "សូមជ្រើសរើសម៉ឺនុយខាងក្រោមដើម្បីទទួលបានព័ត៌មានបន្ថែម។"
+        f"សួស្តី {user.first_name}! 🏆\n\n"
+        "សូមស្វាគមន៍មកកាន់ **SB24** សេវាកម្ម 24h ទំនុកចិត្តនិងសុវត្តិភាព 100%✅\n\n"
+        "សូមជ្រើសរើសមុខងារខាងក្រោមដើម្បីស្វែងរកព័ត៌មាន និងសេវាកម្ម៖"
     )
-    await update.message.reply_text(welcome_text, parse_mode='Markdown', reply_markup=reply_markup)
-
-# /help command
-async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    help_text = (
-        "📌 *ពាក្យបញ្ជាដែលអាចប្រើបាន:*\n"
-        "/start - ចាប់ផ្តើមប្រើប្រាស់ Bot\n"
-        "/support - ទាក់ទងផ្នែកបម្រើសេវាកម្ម 24/7\n"
-        "/channel - ចូលទៅកាន់ Channel ផ្លូវការ"
-    )
-    await update.message.reply_text(help_text, parse_mode='Markdown')
-
-# /support command
-async def support(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(
-        "💬 សម្រាប់ការសាកសួរព័ត៌មានបន្ថែម សូមទាក់ទងមកកាន់ Admin 24/7:\n👉 @YourSupportUsername"
+        welcome_text, parse_mode="Markdown", reply_markup=get_main_menu()
     )
 
-# /channel command
-async def channel(update: Update, context: ContextTypes.DEFAULT_TYPE):
+
+async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """Send a help message."""
+    text = (
+        "📌 **ជំនួយ (Help Center)**\n\n"
+        "/start - បើកម៉ឺនុយដើម (Main Menu)\n"
+        "/games - មើលបញ្ជីហ្គេម និងកម្សាន្ត\n"
+        "/support - ទាក់ទងផ្នែកបម្រើសេវាកម្ម 24/7"
+    )
+    await update.message.reply_text(text, parse_mode="Markdown")
+
+
+async def games_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """Send game categories."""
     await update.message.reply_text(
-        "📢 តាមដានព័ត៌មានថ្មីៗ និងការផ្តល់ជូនពិសេសនៅទីនេះ:\n👉 https://t.me/YourChannelLink"
+        "🎮 សូមជ្រើសរើសប្រភេទកម្សាន្តដែលអ្នកចូលចិត្ត៖",
+        reply_markup=get_main_menu(),
     )
 
-if __name__ == '__main__':
+
+async def support_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """Send support contact."""
+    keyboard = [[InlineKeyboardButton("💬 ទាក់ទង Admin 24/7", url=SUPPORT_URL)]]
+    await update.message.reply_text(
+        "ក្រុមការងារ SB24 រង់ចាំជួយអ្នក 24 ម៉ោងលើ 24 ម៉ោង! ✅",
+        reply_markup=InlineKeyboardMarkup(keyboard),
+    )
+
+
+async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """Handle inline button presses."""
+    query = update.callback_query
+    await query.answer()
+
+    back_button = [[InlineKeyboardButton("🔙 ត្រឡប់ក្រោយ (Back)", callback_data="back")]]
+
+    if query.data == "slots":
+        text = "🎰 **Slots & Games**\n\nស្វែងយល់ពីហ្គេមកម្សាន្តថ្មីៗ និងការអាប់ដេតប្រចាំថ្ងៃ។\n\nទាក់ទង Admin ដើម្បីទទួលបានព័ត៌មានលម្អិត!"
+    elif query.data == "live":
+        text = "🃏 **Live Tables**\n\nបទពិសោធន៍ផ្សាយផ្ទាល់កម្រិត HD 24/7 ជាមួយសុវត្ថិភាពខ្ពស់។"
+    elif query.data == "sports":
+        text = "⚽ **Sports Updates**\n\nតាមដានតារាងប្រកួត លទ្ធផល និងព័ត៌មានកីឡាជុំវិញពិភពលោក។"
+    elif query.data == "events":
+        text = "🎁 **Daily Events**\n\nចូលរួមសកម្មភាពប្រចាំថ្ងៃ និងទទួលបានព័ត៌មានពិសេសៗសម្រាប់សមាជិក។"
+    elif query.data == "back":
+        await query.edit_message_text(
+            "🏆 **SB24** - សូមជ្រើសរើសមុខងារខាងក្រោម៖",
+            parse_mode="Markdown",
+            reply_markup=get_main_menu(),
+        )
+        return
+    else:
+        text = "សូមជ្រើសរើសមុខងារពីម៉ឺនុយដើម។"
+
+    await query.edit_message_text(
+        text, parse_mode="Markdown", reply_markup=InlineKeyboardMarkup(back_button)
+    )
+
+
+def main() -> None:
+    """Start the bot."""
     if not TOKEN:
-        raise ValueError("No BOT_TOKEN found! Please set it in your environment variables.")
-    
-    app = ApplicationBuilder().token(TOKEN).build()
-    
-    # Add Handlers
-    app.add_handler(CommandHandler("start", start))
-    app.add_handler(CommandHandler("help", help_command))
-    app.add_handler(CommandHandler("support", support))
-    app.add_handler(CommandHandler("channel", channel))
-    
-    print("Bot is running...")
-    app.run_polling()
+        raise ValueError("No TELEGRAM_BOT_TOKEN set in environment variables!")
+
+    application = Application.builder().token(TOKEN).build()
+
+    # Command Handlers
+    application.add_handler(CommandHandler("start", start))
+    application.add_handler(CommandHandler("help", help_command))
+    application.add_handler(CommandHandler("games", games_command))
+    application.add_handler(CommandHandler("support", support_command))
+
+    # Callback Handler
+    application.add_handler(CallbackQueryHandler(button_handler))
+
+    # Run the bot
+    print("SB24 Bot is running...")
+    application.run_polling(allowed_updates=Update.ALL_TYPES)
+
+
+if __name__ == "__main__":
+    main()
